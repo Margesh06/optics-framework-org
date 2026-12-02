@@ -125,7 +125,7 @@ Creating the order through the API takes a second. Going through the checkout sc
 - **Every request times out after 30 seconds.** `request.timeout` isn't used yet.
 - **An `extract` that matches nothing fails the step** with E0410, for example `Extract 'access_token': '$.token' matched nothing in the response.` A call that fails leaves its `extract` variables undefined.
 - **Keep credentials out of the file.** Put them in variables and read them from the environment with `Read Data,ENV:BIRCH_API_PASSWORD,store_as=api_password`. See [Variables](/docs/advanced/variables#hide-sensitive-values).
-- **API logs are not masked yet.** `api_details.log` and `api_details.har` show requests and responses in clear text, secrets included. Every other log and report masks what an API call sends or gets under a [secret name](/docs/advanced/variables#hide-sensitive-values), such as `${api_password}`, an `Authorization` header or an `extract` named `access_token`, and every cookie.
+- **API logs are not masked yet.** `api_details.log` and `api_details.har` show requests and responses in clear text, secrets included. Every other log and report masks a variable with a [secret name](/docs/advanced/variables#hide-sensitive-values) that a call sends, such as `${api_password}`, and the value of an `extract` with a secret name, such as `access_token`. It also masks every cookie, the credential in an `Authorization` header, and a value of 8 or more characters under a field with a secret name. A value that is only words, such as `"key": "environment"`, stays readable.
 - **The top-level key must be `api:`.** A file starting with `apis:` is recognised but loads nothing.
 
 ## See also
