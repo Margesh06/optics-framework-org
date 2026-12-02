@@ -121,7 +121,7 @@ A name is secret when it contains one of these words: `pass`, `password`, `passw
 
 A value must have 4 or more characters to be masked. This also applies to a value with `@:`.
 
-Optics does not hide a value from the elements file, `Run Loop` or an `Invoke API` `extract` by its name. To hide an elements-file value, start it with `@:`: `password,@:correct-horse`. Optics logs `****` and types the value without the prefix.
+Optics does not hide a value from the elements file or `Run Loop` by its name. It hides an `Invoke API` `extract` with a secret name, such as `access_token`, and a variable with a secret name that an API call sends, such as `${api_password}`. To hide an elements-file value, start it with `@:`: `password,@:correct-horse`. Optics logs `****` and types the value without the prefix.
 
 For real secrets, do not commit them. Read them from the environment at run time:
 

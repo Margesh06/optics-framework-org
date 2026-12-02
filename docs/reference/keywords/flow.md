@@ -350,7 +350,8 @@ Good to know:
 - The URL is `base_url` plus `endpoint`. An absolute `endpoint` is used on its own.
 - `${name}` is replaced anywhere in the endpoint, headers and body. A missing variable fails the step.
 - The body is sent as JSON. Every request has a 30-second timeout.
-- `extract` maps a variable name to a JSONPath. `$.a.b`, `a.b` and `[0]` indexing all work.
+- `extract` maps a variable name to a JSONPath. `$.a.b`, `a.b` and `[0]` indexing all work. A path that matches nothing, or matches `null`, fails the step with E0410. A path that Optics can't read fails it with E0503.
+- A call that fails, for any reason, leaves each of its `extract` variables undefined, even one that had a value before the call. A later step that uses one fails on the missing variable instead of sending an old value.
 - Each `jsonpath_assertions` entry checks the value at `path`. In `condition`, `$` stands for that value, as in `len($) > 0` or `$ == 'ok'`. A false condition fails the step. A condition can call only `len`, `str`, `int`, `float` and `bool`. Other calls fail with E0406.
 - With `expected_result.expected_status` set, the step fails when the response has another HTTP status, such as `API 'Ping' returned status 200, expected 201.` The check runs before Optics extracts a value or runs an assertion. The failure has no error code.
 - `json_schema` and `request.timeout` are accepted but not checked yet. Use a `jsonpath_assertions` entry to check the response instead.

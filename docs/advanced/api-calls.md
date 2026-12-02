@@ -66,7 +66,7 @@ access_token,placeholder
 email,placeholder
 ```
 
-The `placeholder` rows let `optics dry_run` accept variables that only get their value during the run.
+The `placeholder` rows let `optics dry_run` accept variables that only get their value during the run. Optics never sends a placeholder: until a call passes, its `extract` variables are not defined, and a step that uses one fails.
 
 ### Call the endpoints in a module
 
@@ -123,8 +123,9 @@ Creating the order through the API takes a second. Going through the checkout sc
 - **Responses must be JSON** when an endpoint has `expected_result`. Other responses fail the step.
 - **A different status fails the step.** With `expected_status` set, the failure reads, for example, `API 'Sign in' returned status 200, expected 401.` It has no error code. `json_schema` is accepted in the file but not checked yet. Check a field in the body instead.
 - **Every request times out after 30 seconds.** `request.timeout` isn't used yet.
+- **An `extract` that matches nothing fails the step** with E0410, for example `Extract 'access_token': '$.token' matched nothing in the response.` A call that fails leaves its `extract` variables undefined.
 - **Keep credentials out of the file.** Put them in variables and read them from the environment with `Read Data,ENV:BIRCH_API_PASSWORD,store_as=api_password`. See [Variables](/docs/advanced/variables#hide-sensitive-values).
-- **API logs are not masked.** `api_details.log` and `api_details.har` show requests and responses in clear text, secrets included. Values from `extract` are not hidden in other logs either.
+- **API logs are not masked yet.** `api_details.log` and `api_details.har` show requests and responses in clear text, secrets included. Every other log and report masks what an API call sends or gets under a [secret name](/docs/advanced/variables#hide-sensitive-values), such as `${api_password}`, an `Authorization` header or an `extract` named `access_token`, and every cookie.
 - **The top-level key must be `api:`.** A file starting with `apis:` is recognised but loads nothing.
 
 ## See also
