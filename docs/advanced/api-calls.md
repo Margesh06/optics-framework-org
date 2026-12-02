@@ -53,7 +53,7 @@ api:
 
 - **`request`** sets the method, headers and a JSON body. `${name}` is replaced anywhere in the endpoint, headers and body.
 - **`expected_status`** is the HTTP status that the response must have. The step fails when the status is different, before Optics runs any other check or extracts any value.
-- **`jsonpath_assertions`** checks the response. `path` picks a value, and `condition` is a small expression where `$` stands for that value. A false condition fails the step.
+- **`jsonpath_assertions`** checks the response. `path` picks a value, and `condition` is a small expression where `$` stands for that value. A false condition fails the step. A condition reads JSON's `true`, `false` and `null`: `$ == true`.
 - **`extract`** saves values from the response as variables, using JSONPath: `$.accessToken`, `$.customer.id`, `$.items[0].name`.
 
 ### Add the inputs to your elements file
@@ -126,6 +126,7 @@ Creating the order through the API takes a second. Going through the checkout sc
 - **Keep credentials out of the file.** Put them in variables and read them from the environment with `Read Data,ENV:BIRCH_API_PASSWORD,store_as=api_password`. See [Variables](/docs/advanced/variables#hide-sensitive-values).
 - **API logs are not masked.** `api_details.log` and `api_details.har` show requests and responses in clear text, secrets included. Values from `extract` are not hidden in other logs either.
 - **The top-level key must be `api:`.** A file starting with `apis:` is recognised but loads nothing.
+- **`optics live` reads the project's API files**, so `invoke_api shop.order` works there as in a run, and its `extract` values are there for the next keyword.
 
 ## See also
 
