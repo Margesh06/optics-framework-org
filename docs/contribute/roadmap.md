@@ -285,10 +285,10 @@ Do not write code and do not propose a design. Explain what you find, point me t
 
 API and database checks are as natural in a suite as screen steps. One test creates data through an API, acts on the screen, then confirms the result in the database, and a suite can also be API-only. We want to design this as a whole, from the project files to the report.
 
-**Today:** `Invoke API` calls an endpoint, checks the response and saves values ([Call APIs in a test](/docs/advanced/api-calls)). A contribution in review adds database checks ([#752](https://github.com/mozarkai/optics-framework/pull/752)).
+**Today:** `Invoke API` calls an endpoint, checks the response and saves values ([Call APIs in a test](/docs/advanced/api-calls)). A contribution in review adds database checks ([#752](https://github.com/mozarkai/optics-framework/pull/752)). A design for API and database checks together, with the maintainers' open questions answered, is open for discussion in [#1150](https://github.com/mozarkai/optics-framework/issues/1150).
 
 :::prompt
-I want to contribute to Optics, an open-source test automation framework (https://github.com/mozarkai/optics-framework). I am looking at this idea from its Help wanted page: "Test the API and the database behind the app" (https://optics-framework.org/docs/contribute/roadmap#data). Pull request #752 adds database checks.
+I want to contribute to Optics, an open-source test automation framework (https://github.com/mozarkai/optics-framework). I am looking at this idea from its Help wanted page: "Test the API and the database behind the app" (https://optics-framework.org/docs/contribute/roadmap#data). Pull request #752 adds database checks, and issue #1150 proposes a design for the whole idea.
 
 Fetch https://optics-framework.org/llms.txt. It lists every Optics docs page in Markdown. Read the pages that apply to this idea.
 
