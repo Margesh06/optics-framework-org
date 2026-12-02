@@ -51,7 +51,7 @@ api:
               email: $.email
 ```
 
-- **`request`** sets the method, headers and a JSON body. `${name}` is replaced anywhere in the endpoint, headers and body.
+- **`request`** sets the method, headers and a JSON body. `${name}` is replaced anywhere in the endpoint, headers and body. `${ENV:NAME}` reads an environment variable there and in `base_url`, and `${ENV:NAME:-default}` falls back to `default`, so one suite runs against staging and production. A variable with a [secret name](/docs/advanced/variables#hide-sensitive-values) is masked, and an unset one fails the step with E0501. `optics serve` refuses it.
 - **`expected_status`** is the HTTP status that the response must have. The step fails when the status is different, before Optics runs any other check or extracts any value.
 - **`jsonpath_assertions`** checks the response. `path` picks a value, and `condition` is a small expression where `$` stands for that value. A false condition fails the step.
 - **`extract`** saves values from the response as variables, using JSONPath: `$.accessToken`, `$.customer.id`, `$.items[0].name`.
@@ -123,7 +123,7 @@ Creating the order through the API takes a second. Going through the checkout sc
 - **Responses must be JSON** when an endpoint has `expected_result`. Other responses fail the step.
 - **A different status fails the step.** With `expected_status` set, the failure reads, for example, `API 'Sign in' returned status 200, expected 401.` It has no error code. `json_schema` is accepted in the file but not checked yet. Check a field in the body instead.
 - **Every request times out after 30 seconds.** `request.timeout` isn't used yet.
-- **Keep credentials out of the file.** Put them in variables and read them from the environment with `Read Data,ENV:BIRCH_API_PASSWORD,store_as=api_password`. See [Variables](/docs/advanced/variables#hide-sensitive-values).
+- **Keep credentials out of the file.** Read them from the environment in the file itself, `Authorization: Bearer ${ENV:BIRCH_API_TOKEN}`, or in a step, `Read Data,ENV:BIRCH_API_PASSWORD,store_as=api_password`. See [Variables](/docs/advanced/variables#hide-sensitive-values).
 - **API logs are not masked.** `api_details.log` and `api_details.har` show requests and responses in clear text, secrets included. Values from `extract` are not hidden in other logs either.
 - **The top-level key must be `api:`.** A file starting with `apis:` is recognised but loads nothing.
 
