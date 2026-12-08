@@ -29,7 +29,7 @@ test("every example suite is in the goldens", () => {
 });
 
 test("the catalogue matches the keywords optics list prints", () => {
-  assert.equal(Object.keys(catalogue.keywords).length, 51);
+  assert.equal(Object.keys(catalogue.keywords).length, 59);
   assert.equal(catalogue.keywords.press_element.title, "Press Element");
 });
 
@@ -39,4 +39,30 @@ test("only the broken example has problems that show when it runs, each at its r
     const expected = ex.slug === "broken" ? ["warn modules/modules.csv:6", "fail modules/modules.csv:7", "warn modules/modules.csv:8"] : [];
     assert.deepEqual(notes, expected, ex.slug);
   }
+});
+
+test("a Read Data row names its variable first, and the page finds the file, the query and the variable there", () => {
+  const ex = loadExamples().find((e) => e.slug === "data-driven");
+  const p = OpticsSuite.load(ex.files, catalogue);
+  const step = p.modules.get("Sign In As Gold Shopper").steps[0];
+  const bound = OpticsExplain.bind(catalogue.keywords.read_data, OpticsSuite.splitStoreAs(step.params).params);
+  assert.deepEqual(bound.map((b) => [b.name, b.value]), [["input_element", "${gold_email}"], ["file_path", "test_data/users.csv"], ["query", "tier == 'gold';select=email"]]);
+  assert.deepEqual(OpticsExplain.provenance(p, "gold_email").map((f) => [f.kind, f.at.line]), [["Read Data", 7]]);
+  assert.deepEqual(OpticsExplain.recordAt(p, "test_data/users.csv", 0).readers, [step]);
+});
+
+test("a cell past the header continues the last column, and only a column Optics does not read drops it", () => {
+  const p = OpticsSuite.load(loadProject("test/fixtures/explain/csv-quirks"), catalogue);
+  const extra = p.modules.get("Extra").steps[0];
+  assert.deepEqual(extra.params.map((x) => [x.slot, x.past]), [["param_1", false], ["param_2", false], ["param_3", false], ["param_4", true]]);
+  assert.deepEqual(p.testCases.order.get("Cells past the header add steps").steps.map((s) => s.name), ["First Step", "Second Step"]);
+  assert.deepEqual(p.elements.get("late").values.map((v) => v.v), ["Late"]);
+  const dropped = OpticsExplain.notes(p).filter((n) => /drops this cell/.test(n.text)).map((n) => `${n.at.file}:${n.at.line}`);
+  assert.deepEqual(dropped, ["notes.csv:2"]);
+});
+
+test("store_as on a keyword that returns nothing passes dry_run and is flagged as failing when it runs", () => {
+  const p = OpticsSuite.load(loadProject("test/fixtures/explain/variables"), catalogue);
+  const flagged = OpticsExplain.notes(p).filter((n) => /returns no value/.test(n.text)).map((n) => `${n.level} ${n.at.file}:${n.at.line}`);
+  assert.deepEqual(flagged, ["fail modules.csv:21"]);
 });

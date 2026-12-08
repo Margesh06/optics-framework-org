@@ -52,17 +52,34 @@
     return i;
   }
 
-  // csv.DictReader: lower-cased stripped headers; a cell past the last header is dropped.
+  // data_reader.csv_rows: lower-cased stripped headers; cells past the last header continue its
+  // column (after param_3 comes param_4, after test_step comes test_step#1).
   function csvRecords(text) {
     var rows = csvRows(text);
     if (!rows.length) return { headers: [], records: [] };
     var headers = rows[0].cells.map(function (c) { return c.v.trim().toLowerCase(); });
     var records = rows.slice(1).map(function (row) {
-      var fields = {};
-      headers.forEach(function (h, k) { fields[h] = row.cells[k] || null; });
-      return { line: row.line, cells: row.cells, fields: fields, dropped: row.cells.slice(headers.length) };
+      var names = headers.concat(overflowNames(headers, row.cells.length - headers.length)), fields = {}, keys = [];
+      names.forEach(function (h, k) {
+        if (!(h in fields)) keys.push(h);
+        fields[h] = row.cells[k] || null;
+      });
+      return { line: row.line, cells: row.cells, fields: fields, keys: keys, names: names };
     });
     return { headers: headers, records: records };
+  }
+
+  function overflowNames(headers, count) {
+    var last = headers.length ? headers[headers.length - 1] : "", stem = last.replace(/[0-9]+$/, ""), digits = last.slice(stem.length), names = [];
+    for (var n = 1; names.length < count; n++) {
+      var name = digits ? stem + (parseInt(digits, 10) + n) : last + "#" + n;
+      if (headers.indexOf(name) < 0) names.push(name);
+    }
+    return names;
+  }
+
+  function pastHeader(file, r, isKept) {
+    return r.cells.slice(file.csv.headers.length).filter(function (c, k) { return !isKept(r.names[file.csv.headers.length + k]); });
   }
 
   function unescapeCsv(s) {
@@ -415,12 +432,20 @@
   function cellRef(file, cell) { return { file: file.path, start: cell.start, end: cell.end, line: cell.line }; }
 
   // ---- readers -----------------------------------------------------------------------
+  // data_reader.test_steps: test_step, then the cells past the header that continue it.
   function csvTestCases(file, out) {
     file.csv.records.forEach(function (r) {
-      var tc = r.fields.test_case, st = r.fields.test_step;
-      var name = tc ? tc.v.trim() : "", step = st ? st.v.trim() : "";
-      if (!name || !step) return;
-      addStep(out, name, { name: step, at: cellRef(file, st), row: rowRef(file, r), caseAt: cellRef(file, tc) });
+      var tc = r.fields.test_case, name = tc ? tc.v.trim() : "", steps = [];
+      for (var n = 0; n < r.keys.length; n++) {
+        var st = r.fields[n ? "test_step#" + n : "test_step"];
+        if (st && st.v.trim()) steps.push(st);
+      }
+      if (!name || !steps.length) return;
+      var row = rowRef(file, r);
+      steps.forEach(function (st, k) {
+        var at = cellRef(file, st), own = steps.length === 1 ? row : k ? at : { file: row.file, line: row.line, start: row.start, end: at.end };
+        addStep(out, name, { name: st.v.trim(), at: at, row: own, caseAt: cellRef(file, tc) });
+      });
     });
   }
 
@@ -435,19 +460,21 @@
     return { file: file.path, line: r.line, start: r.cells[0].start, end: last.end };
   }
 
+  function isParamColumn(name) { return name.indexOf("param_") === 0; }
+
   function csvModules(file, modules) {
-    var params = file.csv.headers.map(function (h, k) { return h.indexOf("param_") === 0 ? k : -1; }).filter(function (k) { return k >= 0; });
+    var width = file.csv.headers.length;
     file.csv.records.forEach(function (r) {
       var mn = r.fields.module_name, ms = r.fields.module_step;
       if (!mn || !mn.v || !ms || !ms.v) return;
       var name = mn.v.trim(), step = {
         keyword: ms.v.trim(), at: cellRef(file, ms), nameAt: cellRef(file, mn), row: rowRef(file, r), module: name,
-        params: [], empty: [], dropped: r.dropped.map(function (c) { return cellRef(file, c); }),
+        params: [], empty: [], dropped: pastHeader(file, r, isParamColumn).map(function (c) { return cellRef(file, c); }),
       };
-      params.forEach(function (k) {
-        var c = r.cells[k];
-        if (c && c.v.trim()) step.params.push({ v: unescapeCsv(c.v.trim()), at: cellRef(file, c), slot: file.csv.headers[k] });
-        else if (c) step.empty.push({ at: cellRef(file, c), slot: file.csv.headers[k] });
+      r.keys.filter(isParamColumn).forEach(function (slot) {
+        var c = r.fields[slot], past = r.cells.indexOf(c) >= width;
+        if (c && c.v.trim()) step.params.push({ v: unescapeCsv(c.v.trim()), at: cellRef(file, c), slot: slot, past: past });
+        else if (c) step.empty.push({ at: cellRef(file, c), slot: slot });
       });
       moduleSteps(modules, name, file.path).push(step);
     });
@@ -461,15 +488,14 @@
   }
 
   function csvElements(file, elements) {
-    var ids = file.csv.headers.map(function (h, k) { return isElementIdColumn(h) ? k : -1; }).filter(function (k) { return k >= 0; });
     var local = new Map();
     file.csv.records.forEach(function (r) {
       var en = r.fields.element_name, name = en ? en.v.trim() : "";
       if (!name) return;
       if (!local.has(name)) local.set(name, []);
-      ids.forEach(function (k) {
-        var c = r.cells[k];
-        if (c && c.v.trim()) local.get(name).push({ v: unescapeCsv(c.v.trim()), at: cellRef(file, c), nameAt: cellRef(file, en), row: rowRef(file, r), column: file.csv.headers[k] });
+      r.keys.filter(isElementIdColumn).forEach(function (column) {
+        var c = r.fields[column];
+        if (c && c.v.trim()) local.get(name).push({ v: unescapeCsv(c.v.trim()), at: cellRef(file, c), nameAt: cellRef(file, en), row: rowRef(file, r), column: column });
       });
       if (!local.get(name).rows) local.get(name).rows = [];
       local.get(name).rows.push({ nameAt: cellRef(file, en), row: rowRef(file, r) });
@@ -691,20 +717,29 @@
     return null;
   }
 
+  // A run would set the store_as name and a defining keyword's first param, so dry_run counts
+  // them as defined before it looks the keyword up or binds its params.
   function dryRunKeyword(p, step, store) {
     var split = splitStoreAs(step.params), method = p.catalogue.keywords[slug(step.keyword)];
     substituteInline(method, split.params, store);
     var raw = (method && method.raw) || [];
     var resolved = split.params.map(function (param, i) { return raw.indexOf(i) >= 0 ? param.v : resolveParam(param, store); });
-    if (!method) throw new Failure("E0402", "'" + step.keyword + "' is not a keyword." + suggestion(step.keyword, p.catalogue), step.at);
-    if (split.storeAs && !method.returns) throw new Failure("E0403", slug(step.keyword) + " returns no value, so it takes no store_as", split.storeAs.cell.at);
-    var unbound = root.OpticsExplain.checkParams(step.keyword, method, split.params);
-    if (unbound) throw new Failure("E0403", unbound, step.at);
     if (split.storeAs) {
       if (!split.storeAs.v) throw new Failure("E0403", "store_as needs a name, e.g. store_as=balance.", split.storeAs.cell.at);
       store.set(split.storeAs.v, ["<" + split.storeAs.v + ">"]);
     }
+    var defined = definedName(method, split.params);
+    if (defined !== null) store.set(defined, ["<" + defined + ">"]);
+    if (!method) throw new Failure("E0402", "'" + step.keyword + "' is not a keyword." + suggestion(step.keyword, p.catalogue), step.at);
+    var unbound = root.OpticsExplain.checkParams(step.keyword, method, split.params);
+    if (unbound) throw new Failure("E0403", unbound, step.at);
     return resolved;
+  }
+
+  // Read Data, Evaluate and Date Evaluate keep their value in the variable their first param names.
+  function definedName(method, params) {
+    if (!method || !method.definesVariable || !params.length) return null;
+    return wholeVarName(params[0].v) || params[0].v.trim();
   }
 
   function substituteInline(method, params, store) {
@@ -732,7 +767,7 @@
 
   root.OpticsSuite = {
     load: load, dryRun: dryRun, parseYamlStep: parseYamlStep, locatorType: locatorType, wholeVarName: wholeVarName,
-    varRefs: varRefs, splitStoreAs: splitStoreAs, slug: slug, caseKind: caseKind, suggestion: suggestion, title: title,
+    varRefs: varRefs, splitStoreAs: splitStoreAs, definedName: definedName, slug: slug, caseKind: caseKind, suggestion: suggestion, title: title,
     moduleDef: moduleDef, csvRows: csvRows, parseYaml: parseYaml,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

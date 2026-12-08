@@ -10,4 +10,5 @@ API extract stays undefined,Call
 Condition leaves its own variables,Branch
 Condition resolves a whole variable,Branch Whole
 Store with a variable name,Store Named
+store_as on a keyword that returns nothing,Store Nothing
 Teardown,Finish

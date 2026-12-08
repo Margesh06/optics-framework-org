@@ -334,11 +334,11 @@
   function explainStep(rec) {
     var step = rec.step, kw = cat.keywords[S.slug(step.keyword)], r = X.reach(model);
     var insideFlow = !r.direct.has(step.module) && r.via.has(step.module);
-    var split = S.splitStoreAs(step.params), bound = kw ? X.bind(kw, split.params, insideFlow) : split.params.map(function (p) { return { p: p, value: p.v }; });
+    var split = S.splitStoreAs(step.params), bound = kw ? X.bind(kw, split.params) : split.params.map(function (p) { return { p: p, value: p.v }; });
     var parts = rowParts(step, kw, split, bound, r), title = kw ? sentence(kw, bound) : esc(step.keyword);
     return head(insideFlow ? "Step in a module run by " + r.via.get(step.module)[0].kw : "Step", title) + rowFailure(step.row) + rowNotes(step.row) +
       '<div class="xp-split"><div class="xp-tokens">' + parts.tokens.join("") + '</div><svg class="xp-wires" aria-hidden="true"></svg><ol class="xp-boxes">' + parts.boxes.join("") + "</ol></div>" +
-      (kw ? flowBox(kw, split.params, step) + aoiBox(bound) + defaultsBox(kw, bound) : "");
+      (kw ? flowBox(kw, split.params, bound) + aoiBox(bound) + defaultsBox(kw, bound) : "");
   }
 
   function rowParts(step, kw, split, bound, r) {
@@ -348,7 +348,7 @@
     add(step.keyword, kw ? "t-kw" : "t-kw t-unknown", "k", "Keyword", keywordBox(step, kw));
     bound.forEach(function (b, i) { add(b.p.v, tokClass(b.p.v), i, paramLabel(b), paramBox(b, kw, i, bound)); });
     if (split.storeAs) add(split.storeAs.cell.v, "t-store", "s", "store_as", storeBox(split.storeAs, kw));
-    step.dropped.filter(function (d) { return d.end > d.start; }).forEach(function (d, i) { add(cellText(d), "t-drop", "d" + i, "Dropped", "<p>This cell has no header above it, so Optics never reads it.</p>"); });
+    step.dropped.filter(function (d) { return d.end > d.start; }).forEach(function (d, i) { add(cellText(d), "t-drop", "d" + i, "Dropped", "<p>This cell is past the header. It continues the last column, which is not a param_ column, so Optics never reads it.</p>"); });
     return { tokens: tokens, boxes: boxes };
   }
 
@@ -377,7 +377,7 @@
     var who = direct.map(function (d) { return "test case " + chip(d.tc, "s-mod"); }).concat(via.map(function (v) { return v.kw + " in " + chip(v.from, "s-mod"); }));
     var n = (S.moduleDef(model, step.module) || []).length;
     return "<p>" + n + (n === 1 ? " step" : " steps") + ". " + (who.length ? "Run by " + who.join(", ") + "." : "Nothing runs this module.") + "</p>" +
-      (!direct.length && via.length ? "<p>optics dry_run only checks modules that a test case names, so it skips this one. Steps here read no name=value and use only the first value of each element.</p>" : "");
+      (!direct.length && via.length ? "<p>optics dry_run only checks modules that a test case names, so it skips this one. When it runs, its steps work like any other: name=value binds by name, and each value of an element is tried in turn.</p>" : "");
   }
 
   function keywordBox(step, kw) {
@@ -390,9 +390,11 @@
   function paramBox(b, kw, i, bound) {
     if (!kw) return varsBox(b.value, kw);
     if (b.extra) return "<p>" + esc(kw.title) + " has no parameter left for this value.</p>";
+    var past = b.p.past ? "<p>No header is above this cell, so Optics reads it as the next column, " + esc(b.p.slot) + ".</p>" : "";
     var special = SPECIAL_PARAMS[kw.slug] ? SPECIAL_PARAMS[kw.slug](b, kw, i, bound) : null;
-    if (special !== null) return special;
-    var what = paramDocs(b, kw);
+    if (special !== null) return past + special;
+    if (kw.definesVariable && b.name === kw.params[0].name) return past + defineBox(b, kw);
+    var what = past + paramDocs(b, kw);
     if (/^elements?$/.test(b.name)) return what + ladder(b.value);
     return what + varsBox(b.value, kw);
   }
@@ -450,9 +452,14 @@
     }).join("") + "</ol>";
   }
 
+  function defineBox(b, kw) {
+    var name = S.wholeVarName(b.value) || b.value.trim();
+    return "<p>" + esc(kw.title) + " keeps its value in " + chip("${" + name + "}", "s-var") + ". Later steps read it, also in later test cases.</p>";
+  }
+
   function storeBox(store, kw) {
     if (!store.v) return "<p>store_as needs a name, such as <code>store_as=balance</code>.</p>";
-    if (kw && !kw.returns) return "<p>" + esc(kw.title) + " returns no value, so it takes no store_as.</p>";
+    if (kw && !kw.returns) return "<p>" + esc(kw.title) + " returns no value, so store_as fails the step with E0403 when it runs.</p>";
     return "<p>Keeps what " + esc(kw ? kw.title : "the keyword") + " returns in " + chip("${" + store.v + "}", "s-var") + ". Later steps read it, also in later test cases.</p>";
   }
 
@@ -464,12 +471,13 @@
       (rest.length ? '<dl class="xp-defaults">' + rest.map(function (p) { return "<div><dt>" + esc(p.name) + "</dt><dd>" + esc(p.default === null ? "empty" : p.default === "" ? '""' : p.default) + "</dd></div>"; }).join("") + "</dl>" : "");
   }
 
-  function flowBox(kw, params, step) {
+  function flowBox(kw, params, bound) {
     if (kw.slug === "run_loop") return loopBox(params);
     if (kw.slug === "condition") return conditionBox(params);
     if (kw.slug === "invoke_api") return apiCallBox(params[0]);
     if (kw.slug === "execute_module" && params[0]) return targetSteps(params[0].v);
-    if (kw.slug === "read_data" && params[1]) return queryBox(params[1].v);
+    var query = bound.filter(function (b) { return b.name === "query"; })[0];
+    if (kw.slug === "read_data" && query) return queryBox(query.value);
     return "";
   }
 
@@ -576,9 +584,9 @@
   }
 
   var HEADERS = {
-    test_cases: "Each row adds one step to a test case: the name of a module to run. Rows with the same test_case run in order.",
-    modules: "Each row is one step: the module it belongs to, a keyword, and its values. Each param_ column holds one value. A cell past the last header is dropped.",
-    elements: "Each row gives a name one or more values. Every column whose name starts with Element_ID holds a value. Repeat a name on more rows to add fallbacks.",
+    test_cases: "Each row adds one step to a test case: the name of a module to run. Rows with the same test_case run in order. When test_step is the last column, cells past the header add more steps.",
+    modules: "Each row is one step: the module it belongs to, a keyword, and its values. Each param_ column holds one value. A cell past the header continues the last column, so after param_3 it is read as param_4.",
+    elements: "Each row gives a name one or more values. Every column whose name starts with Element_ID holds a value, and so does a cell past the header when the last column is one. Repeat a name on more rows to add fallbacks.",
     error_definitions: "Each row is an error to look for on the last screen of a run. error_code and match_string are required.",
   };
 

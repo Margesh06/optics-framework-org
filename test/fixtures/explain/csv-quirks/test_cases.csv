@@ -1,7 +1,11 @@
 Test_Case , Test_Step
-Extra cells are dropped,Extra
+Extra cells continue the last column,Extra
+A cell past the header is the next param,Extra Last
+Cells past the header add steps,First Step,Second Step
+An element value past the header,Late Element
 Quoted commas stay in one cell,Quoted
 ,Orphan
 Empty step is skipped,
 Empty element has no value,Empty Element
 Element from a second file,Second File
+Cells past a notes column are dropped,Tail Ignored

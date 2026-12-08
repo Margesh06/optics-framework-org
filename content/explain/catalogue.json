@@ -1,10 +1,24 @@
 {
- "version": "1.11.5",
+ "version": "1.11.7",
  "keywords": [
   {
    "slug": "close_and_terminate_app",
    "group": "AppManagement",
    "params": []
+  },
+  {
+   "slug": "close_window",
+   "group": "AppManagement",
+   "params": [
+    {
+     "name": "title",
+     "default": null
+    },
+    {
+     "name": "event_name",
+     "default": null
+    }
+   ]
   },
   {
    "slug": "force_terminate_app",
@@ -33,6 +47,12 @@
   },
   {
    "slug": "get_driver_session_id",
+   "group": "AppManagement",
+   "params": [],
+   "returns": true
+  },
+  {
+   "slug": "get_window_titles",
    "group": "AppManagement",
    "params": [],
    "returns": true
@@ -79,6 +99,24 @@
    "slug": "start_appium_session",
    "group": "AppManagement",
    "params": [
+    {
+     "name": "event_name",
+     "default": null
+    }
+   ]
+  },
+  {
+   "slug": "switch_window",
+   "group": "AppManagement",
+   "params": [
+    {
+     "name": "title",
+     "required": true
+    },
+    {
+     "name": "timeout",
+     "default": "10"
+    },
     {
      "name": "event_name",
      "default": null
@@ -242,6 +280,17 @@
    ]
   },
   {
+   "slug": "execute_main_script",
+   "group": "ActionKeyword",
+   "params": [
+    {
+     "name": "script",
+     "required": true
+    }
+   ],
+   "returns": true
+  },
+  {
    "slug": "execute_script",
    "group": "ActionKeyword",
    "params": [
@@ -254,6 +303,12 @@
      "default": null
     }
    ],
+   "returns": true
+  },
+  {
+   "slug": "get_dialog_message",
+   "group": "ActionKeyword",
+   "params": [],
    "returns": true
   },
   {
@@ -293,6 +348,20 @@
    "params": [
     {
      "name": "event_name",
+     "default": null
+    }
+   ]
+  },
+  {
+   "slug": "handle_dialogs",
+   "group": "ActionKeyword",
+   "params": [
+    {
+     "name": "answer",
+     "default": "dismiss"
+    },
+    {
+     "name": "text",
      "default": null
     }
    ]
@@ -710,6 +779,43 @@
    ]
   },
   {
+   "slug": "upload_file",
+   "group": "ActionKeyword",
+   "params": [
+    {
+     "name": "element",
+     "required": true
+    },
+    {
+     "name": "paths",
+     "required": true
+    },
+    {
+     "name": "index",
+     "default": "0"
+    },
+    {
+     "name": "event_name",
+     "default": null
+    }
+   ]
+  },
+  {
+   "slug": "wait_for_download",
+   "group": "ActionKeyword",
+   "params": [
+    {
+     "name": "file_name",
+     "default": null
+    },
+    {
+     "name": "timeout",
+     "default": "30"
+    }
+   ],
+   "returns": true
+  },
+  {
    "slug": "assert_equality",
    "group": "Verifier",
    "params": [
@@ -931,18 +1037,26 @@
    "group": "FlowControl",
    "params": [
     {
-     "name": "date",
+     "name": "param1",
      "required": true
     },
     {
-     "name": "expression",
+     "name": "param2",
      "required": true
     },
     {
-     "name": "output_format",
+     "name": "param3",
+     "required": true
+    },
+    {
+     "name": "param4",
      "default": "%d %B"
     }
    ],
+   "raw": [
+    0
+   ],
+   "definesVariable": true,
    "returns": true
   },
   {
@@ -950,11 +1064,19 @@
    "group": "FlowControl",
    "params": [
     {
-     "name": "expression",
+     "name": "param1",
+     "required": true
+    },
+    {
+     "name": "param2",
      "required": true
     }
    ],
+   "raw": [
+    0
+   ],
    "substitutesOwnVars": true,
+   "definesVariable": true,
    "returns": true
   },
   {
@@ -984,6 +1106,10 @@
    "group": "FlowControl",
    "params": [
     {
+     "name": "input_element",
+     "required": true
+    },
+    {
      "name": "file_path",
      "required": true
     },
@@ -992,7 +1118,11 @@
      "default": ""
     }
    ],
+   "raw": [
+    0
+   ],
    "substitutesOwnVars": true,
+   "definesVariable": true,
    "returns": true
   },
   {
@@ -1028,9 +1158,12 @@
   "enter_text": 8,
   "enter_text_direct": 2,
   "enter_text_using_keyboard": 2,
+  "execute_main_script": 1,
   "execute_script": 2,
+  "get_dialog_message": 0,
   "get_text": 6,
   "go_back": 1,
+  "handle_dialogs": 2,
   "press_by_coordinates": 4,
   "press_by_percentage": 4,
   "press_checkbox": 7,
@@ -1047,20 +1180,25 @@
   "swipe_from_element": 9,
   "swipe_seekbar_to_right_android": 2,
   "swipe_until_element_appears": 4,
+  "upload_file": 4,
+  "wait_for_download": 2,
   "close_and_terminate_app": 0,
+  "close_window": 2,
   "force_terminate_app": 2,
   "get_app_version": 1,
   "get_driver_session_id": 0,
+  "get_window_titles": 0,
   "initialise_setup": 0,
   "launch_app": 3,
   "launch_other_app": 2,
   "start_appium_session": 1,
+  "switch_window": 3,
   "condition": null,
-  "date_evaluate": 3,
-  "evaluate": 1,
+  "date_evaluate": 4,
+  "evaluate": 2,
   "execute_module": 1,
   "invoke_api": 1,
-  "read_data": 2,
+  "read_data": 3,
   "run_loop": null,
   "assert_equality": 3,
   "assert_presence": 5,
