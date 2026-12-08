@@ -740,7 +740,14 @@ Checkout,Press Checkbox,${terms_checkbox}
 
 ### Press Radio Button
 
-Taps an element and logs a deprecation warning. Use [Press Element](#press-element) instead. It takes the same parameters as Press Checkbox.
+Taps an element and logs a deprecation warning. Use [Press Element](#press-element) instead.
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `element` | Required | The radio button to tap. |
+| `aoi_x`, `aoi_y`, `aoi_width`, `aoi_height` | `0`, `0`, `100`, `100` | Area of the screen to search, in percent. |
+| `event_name` | Empty | Label for a timed event. |
+| `index` | `0` | Which match to tap when several match. |
 
 ```csv
 Checkout,Press Radio Button,${express_shipping}

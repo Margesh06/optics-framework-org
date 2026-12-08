@@ -338,7 +338,7 @@
     var parts = rowParts(step, kw, split, bound, r), title = kw ? sentence(kw, bound) : esc(step.keyword);
     return head(insideFlow ? "Step in a module run by " + r.via.get(step.module)[0].kw : "Step", title) + rowFailure(step.row) + rowNotes(step.row) +
       '<div class="xp-split"><div class="xp-tokens">' + parts.tokens.join("") + '</div><svg class="xp-wires" aria-hidden="true"></svg><ol class="xp-boxes">' + parts.boxes.join("") + "</ol></div>" +
-      (kw ? flowBox(kw, split.params, bound) + aoiBox(bound) + defaultsBox(kw, bound) : "");
+      (kw ? flowBox(kw, split.params) + aoiBox(bound) + defaultsBox(kw, bound) : "");
   }
 
   function rowParts(step, kw, split, bound, r) {
@@ -393,7 +393,7 @@
     var past = b.p.past ? "<p>No header is above this cell, so Optics reads it as the next column, " + esc(b.p.slot) + ".</p>" : "";
     var special = SPECIAL_PARAMS[kw.slug] ? SPECIAL_PARAMS[kw.slug](b, kw, i, bound) : null;
     if (special !== null) return past + special;
-    if (kw.definesVariable && b.name === kw.params[0].name) return past + defineBox(b, kw);
+    if (kw.definesVariable && b.name === kw.params[0].name) return past + defineBox(b, kw, S.definedName(kw, bound.map(function (x) { return x.p; })));
     var what = past + paramDocs(b, kw);
     if (/^elements?$/.test(b.name)) return what + ladder(b.value);
     return what + varsBox(b.value, kw);
@@ -436,6 +436,7 @@
       if (f.kind === "empty") return "an elements row with no value " + loc(f.at);
       if (f.kind === "Invoke API") return "Invoke API " + esc(f.api) + " (" + esc(f.path) + ") when it runs";
       if (f.kind === "Run Loop") return "Run Loop in " + esc(f.module) + ", inside " + esc(f.target) + " only";
+      if (f.kind === "defines") return esc(f.keyword) + " in " + esc(f.module) + " " + loc(f.at);
       return esc(f.kind) + " in " + esc(f.module) + " " + loc(f.at);
     });
     var first = el && el.values.length ? " First value: " + chip(masked(el.values[0].v), "s-lit") + "." : "";
@@ -452,9 +453,11 @@
     }).join("") + "</ol>";
   }
 
-  function defineBox(b, kw) {
+  // dryName is what optics dry_run 1.11.7 defines: the first cell as written, even name=value.
+  function defineBox(b, kw, dryName) {
     var name = S.wholeVarName(b.value) || b.value.trim();
-    return "<p>" + esc(kw.title) + " keeps its value in " + chip("${" + name + "}", "s-var") + ". Later steps read it, also in later test cases.</p>";
+    return "<p>" + esc(kw.title) + " keeps its value in " + chip("${" + name + "}", "s-var") + ". Later steps read it, also in later test cases.</p>" +
+      (dryName !== name ? "<p>optics dry_run takes the first value in the row, as written, as the variable, so it does not count " + chip("${" + name + "}", "s-var") + " as defined. Write it first and without a name to keep the dry run in step.</p>" : "");
   }
 
   function storeBox(store, kw) {
@@ -471,13 +474,13 @@
       (rest.length ? '<dl class="xp-defaults">' + rest.map(function (p) { return "<div><dt>" + esc(p.name) + "</dt><dd>" + esc(p.default === null ? "empty" : p.default === "" ? '""' : p.default) + "</dd></div>"; }).join("") + "</dl>" : "");
   }
 
-  function flowBox(kw, params, bound) {
+  function flowBox(kw, params) {
     if (kw.slug === "run_loop") return loopBox(params);
     if (kw.slug === "condition") return conditionBox(params);
-    if (kw.slug === "invoke_api") return apiCallBox(params[0]);
-    if (kw.slug === "execute_module" && params[0]) return targetSteps(params[0].v);
-    var query = bound.filter(function (b) { return b.name === "query"; })[0];
-    if (kw.slug === "read_data" && query) return queryBox(query.value);
+    var target = kw.slug === "execute_module" && X.arg(kw, params, "module_name"), query = kw.slug === "read_data" && X.arg(kw, params, "query");
+    if (kw.slug === "invoke_api") return apiCallBox(X.arg(kw, params, "api_identifier"));
+    if (target) return targetSteps(target.v);
+    if (query) return queryBox(query.v);
     return "";
   }
 
@@ -564,7 +567,7 @@
     var body = el.values.length ? ladder("${" + el.name + "}") : "<p>This row has no value, so a step that uses ${" + esc(el.name) + "} fails with E0201.</p>";
     var from = X.provenance(model, el.name).filter(function (f) { return f.kind !== "elements" && f.kind !== "empty"; });
     return head("Element", esc(el.name)) + '<div class="xp-body">' + body +
-      (from.length ? "<p>A step also writes it: " + from.map(function (f) { return esc(f.kind) + (f.at ? " " + loc(f.at) : ""); }).join(", ") + ". The new value replaces these.</p>" : "") +
+      (from.length ? "<p>A step also writes it: " + from.map(function (f) { return esc(f.keyword || f.kind) + (f.at ? " " + loc(f.at) : ""); }).join(", ") + ". The new value replaces these.</p>" : "") +
       "<p>" + (used.length ? "Used by " + used.length + (used.length === 1 ? " step" : " steps") + ": " + used.map(function (u) { return loc(u.at); }).join(" ") : "No step uses it.") + "</p></div>";
   }
 
@@ -578,7 +581,12 @@
 
   function explainApi(rec) {
     var used = [];
-    model.modules.forEach(function (m) { m.steps.forEach(function (s) { if (S.slug(s.keyword) === "invoke_api" && s.params[0] && s.params[0].v === rec.col.key + "." + rec.api.key) used.push(s); }); });
+    model.modules.forEach(function (m) {
+      m.steps.forEach(function (s) {
+        var api = S.slug(s.keyword) === "invoke_api" && X.arg(cat.keywords.invoke_api, S.splitStoreAs(s.params).params, "api_identifier");
+        if (api && api.v === rec.col.key + "." + rec.api.key) used.push(s);
+      });
+    });
     return head("API", esc(rec.col.key + "." + rec.api.key), rec.api.name ? '<span class="xp-sub">' + esc(rec.api.name) + "</span>" : "") +
       '<div class="xp-body">' + requestCard(rec.col, rec.api) + "<p>" + (used.length ? "Called by " + used.map(function (s) { return loc(s.row); }).join(" ") : "No step calls it. Write <code>Invoke API," + esc(rec.col.key + "." + rec.api.key) + "</code>.") + "</p></div>";
   }

@@ -28,6 +28,10 @@
     execute_module: "Run the module {module_name}", run_loop: "Run {target} in a loop", condition: "Run the first module whose condition is true",
     read_data: "Read {file_path} into {input_element}", evaluate: "Set {param1} to {param2}", date_evaluate: "Set {param1} to {param2} moved by {param3}",
     invoke_api: "Call the API {api_identifier}",
+    get_window_titles: "List the titles of the windows", switch_window: "Switch to the window {title}, waiting up to {timeout} s",
+    close_window: "Close a window or tab", execute_main_script: "Run {script} in the Electron main process",
+    handle_dialogs: "Answer the next dialogs with {answer}", get_dialog_message: "Return the message of the last dialog",
+    upload_file: "Give {paths} to {element}", wait_for_download: "Wait up to {timeout} s for a download and save it",
   };
 
   var HOW = {
@@ -49,7 +53,7 @@
 
   function isNamed(param) { return !/^(\/|\/\/|\()/.test(param) && /(^|[^=!<>])=(?!=)/.test(param); }
 
-  // step_params.step_arguments: name=value binds by name, in a module a flow keyword runs too.
+  // step_params.step_arguments: name=value binds by name, also in a module that a flow keyword runs.
   function bind(kw, params) {
     var names = kw.params.map(function (p) { return p.name; }), out = [];
     var named = new Set(params.filter(function (p) { return isNamed(p.v); }).map(function (p) { return p.v.split("=")[0].trim(); }));
@@ -92,6 +96,12 @@
     return missing ? "missing a required argument: '" + missing.name + "'" : null;
   }
 
+  // The value a parameter gets, by name or by position, as { v, at }; null when the row leaves it out.
+  function arg(kw, params, name) {
+    var b = bind(kw, params).filter(function (x) { return x.name === name; })[0];
+    return b ? { v: b.value, at: b.p.at } : null;
+  }
+
   function checkParams(keyword, kw, params) {
     var error = bindError(kw, params);
     return error && keyword + " cannot take these params: " + error;
@@ -121,7 +131,8 @@
     var add = function (kind, at, extra) { found.push(Object.assign({ kind: kind, at: at, module: step.module }, extra)); };
     if (split.storeAs && split.storeAs.v === name) add("store_as", split.storeAs.cell.at);
     if (!kw) return;
-    if (S.definedName(kw, split.params) === name) add(kw.title, first.at);
+    var def = kw.definesVariable && arg(kw, split.params, kw.params[0].name);
+    if (def && (S.wholeVarName(def.v) || def.v.trim()) === name) add("defines", def.at, { keyword: kw.title });
     if (kw.slug === "run_loop") loopVars(split.params).forEach(function (v) { if (v.name === name) add("Run Loop", v.at, { target: first.v }); });
   }
 
@@ -144,7 +155,9 @@
 
   function flowTargets(p, kw, params) {
     if (!kw || !params.length) return [];
-    if (kw.slug === "execute_module" || kw.slug === "run_loop") return [{ name: params[0].v, at: params[0].at }];
+    if (kw.slug === "run_loop") return [{ name: params[0].v, at: params[0].at }];
+    var target = kw.slug === "execute_module" && arg(kw, params, "module_name");
+    if (target) return [{ name: target.v, at: target.at }];
     if (kw.slug !== "condition") return [];
     return conditionParts(p, params).flatMap(function (c) {
       return [c.module ? { name: c.module, at: c.at } : null, { name: c.target.v, at: c.target.at }].filter(Boolean);
@@ -229,10 +242,10 @@
   }
 
   var FLOW_NOTES = {
-    execute_module: function (p, kw, params, step, out) { targetNote(p, params[0], step, out); },
+    execute_module: function (p, kw, params, step, out) { targetNote(p, arg(kw, params, "module_name"), step, out); },
     run_loop: loopNotes,
     condition: conditionNotes,
-    invoke_api: function (p, kw, params, step, out) { if (params[0]) apiNote(p, params[0], out); },
+    invoke_api: function (p, kw, params, step, out) { var api = arg(kw, params, "api_identifier"); if (api) apiNote(p, api, out); },
   };
   function flowNotes(p, kw, params, step, out) {
     if (FLOW_NOTES[kw.slug]) FLOW_NOTES[kw.slug](p, kw, params, step, out);
@@ -297,8 +310,9 @@
     var found = [];
     eachStep(p, function (s) {
       var kw = p.catalogue.keywords[S.slug(s.keyword)];
-      var file = kw && kw.slug === "read_data" && bind(kw, S.splitStoreAs(s.params).params).filter(function (b) { return b.name === "file_path"; })[0];
-      if (file && path.indexOf(file.value.replace(/^\.\//, "")) >= 0) found.push(s);
+      var file = kw && kw.slug === "read_data" && arg(kw, S.splitStoreAs(s.params).params, "file_path");
+      var name = file ? file.v.replace(/^\.\//, "") : "";
+      if (name && path.indexOf(name) >= 0) found.push(s);
     });
     return found;
   }
@@ -310,7 +324,7 @@
   }
 
   root.OpticsExplain = {
-    SAY: SAY, HOW: HOW, AOI: AOI, DOCS: DOCS, bind: bind, checkParams: checkParams, provenance: provenance, locators: locators, reach: reach, notes: notes,
+    SAY: SAY, HOW: HOW, AOI: AOI, DOCS: DOCS, bind: bind, arg: arg, checkParams: checkParams, provenance: provenance, locators: locators, reach: reach, notes: notes,
     conditionParts: conditionParts, loopVars: loopVars, aoiValues: aoiValues, recordAt: recordAt, usages: usages, isNamed: isNamed,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

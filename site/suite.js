@@ -59,9 +59,9 @@
     if (!rows.length) return { headers: [], records: [] };
     var headers = rows[0].cells.map(function (c) { return c.v.trim().toLowerCase(); });
     var records = rows.slice(1).map(function (row) {
-      var names = headers.concat(overflowNames(headers, row.cells.length - headers.length)), fields = {}, keys = [];
+      var names = headers.concat(overflowNames(headers, row.cells.length - headers.length)), fields = Object.create(null), keys = [];
       names.forEach(function (h, k) {
-        if (!(h in fields)) keys.push(h);
+        if (!Object.prototype.hasOwnProperty.call(fields, h)) keys.push(h);
         fields[h] = row.cells[k] || null;
       });
       return { line: row.line, cells: row.cells, fields: fields, keys: keys, names: names };
@@ -736,7 +736,8 @@
     return resolved;
   }
 
-  // Read Data, Evaluate and Date Evaluate keep their value in the variable their first param names.
+  // A keyword marked @defines_variable (Read Data, Evaluate, Date Evaluate) sets the variable its first
+  // written param names; like _dry_run_keyword, this reads that param by position, not by name.
   function definedName(method, params) {
     if (!method || !method.definesVariable || !params.length) return null;
     return wholeVarName(params[0].v) || params[0].v.trim();
