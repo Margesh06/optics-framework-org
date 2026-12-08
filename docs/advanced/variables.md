@@ -59,23 +59,23 @@ Get Text reads the price and keeps it as `price`. Assert Text fails the step if 
 - **The keyword must return a value**, as Get Text, Execute Script, Get App Version, Invoke API, Evaluate and Read Data do. `store_as` on a keyword that returns nothing, such as Press Element, fails the step with E0403.
 - **Get Text returns no value** when only OCR or an image found the element.
 - **A list or a dictionary** is kept as JSON text.
-- **Every surface takes `store_as`**: CSV, YAML, [Python](/docs/create/python), [Robot Framework](/docs/create/robot), `optics serve` and `optics mcp`.
+- **Only CSV and YAML suites take `store_as`.** In [Python](/docs/create/python), [Robot Framework](/docs/create/robot), `optics serve` and `optics mcp`, keep the value that the call returns.
 
 ## Create variables during a run
 
-These keywords give a value to keep. Name it with `store_as=name`:
+These keywords create a variable. Read Data, Evaluate and Date Evaluate take its name as their first parameter:
 
 | Keyword | Gives | Example |
 |---|---|---|
-| `Evaluate` | The result of an expression | `Evaluate,${price} + 5,store_as=total` |
-| `Date Evaluate` | A date some days away | `Date Evaluate,${order_date},+5 days,store_as=delivery_date` |
-| `Read Data` | A value from a CSV or JSON file, or an environment variable | `Read Data,test_data/users.csv,role == 'admin';select=email,store_as=admin_email` |
+| `Evaluate` | The result of an expression | `Evaluate,${total},${price} + 5` |
+| `Date Evaluate` | A date some days away | `Date Evaluate,${delivery_date},${order_date},+5 days` |
+| `Read Data` | A value from a CSV or JSON file, or an environment variable | `Read Data,${admin_email},test_data/users.csv,role == 'admin';select=email` |
 | `Invoke API` | Values from an API response | See [Call APIs in a test](/docs/advanced/api-calls) |
 | `Run Loop` | The current item, once per pass, under the `${name}` it takes | See [Data-driven tests](/docs/advanced/data-driven) |
 
 ```csv title="modules/modules.csv"
 module_name,module_step,param_1,param_2,param_3
-Check Total,Evaluate,${price} * 2,store_as=expected_total
+Check Total,Evaluate,${expected_total},${price} * 2
 Check Total,Assert Presence,${expected_total}
 ```
 
@@ -87,7 +87,7 @@ A value lasts for the whole run. A value set in one test case is available in la
 
 ## Dry runs
 
-`optics dry_run` defines each name that `store_as` keeps. You do not need placeholder rows for them. Add a placeholder row only for these names:
+`optics dry_run` defines each name that `store_as` keeps or that Read Data, Evaluate or Date Evaluate names. You do not need placeholder rows for them. Add a placeholder row only for these names:
 
 - An `extract` name from `Invoke API`.
 - A `Run Loop` variable that a top-level step uses. The dry run does not check the steps of the looped module.
@@ -111,7 +111,7 @@ Evaluate allows arithmetic (`+ - * / % **`), comparisons, `in`, `and`, `or`, `no
 
 Optics writes `****` in place of a secret in the console, the log files, `logs.json`, `junit_output.xml`, `failed_steps_elements.json`, the run tree and error output. Optics masks these items:
 
-- A value that `store_as` keeps under a secret name.
+- A value that `store_as` or Read Data keeps under a secret name.
 - A value in the elements file or a step that starts with `@:`. When the step runs, Optics also masks the value without the prefix in all later output of the run.
 - A text value in `config.yaml` under a secret name, such as `api_key`. This includes a value that the config reads from an environment variable with a secret name.
 - A password in a URL: `https://user:****@host`.
@@ -127,7 +127,7 @@ For real secrets, do not commit them. Read them from the environment at run time
 
 ```csv title="modules/modules.csv"
 module_name,module_step,param_1,param_2
-Sign In,Read Data,ENV:BIRCH_PASSWORD,store_as=password
+Sign In,Read Data,${password},ENV:BIRCH_PASSWORD
 Sign In,Enter Text,${password_field},${password}
 ```
 
