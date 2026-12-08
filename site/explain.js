@@ -346,7 +346,8 @@
     var add = function (text, cls, i, label, body) { tokens.push(tok(text, cls, i)); boxes.push(box(i, label, body)); };
     if (step.nameAt) add(step.module, "t-mod", "m", "Module", moduleBox(step, r));
     add(step.keyword, kw ? "t-kw" : "t-kw t-unknown", "k", "Keyword", keywordBox(step, kw));
-    bound.forEach(function (b, i) { add(b.p.v, tokClass(b.p.v), i, paramLabel(b), paramBox(b, kw, i, bound)); });
+    var unseen = X.unseenByDryRun(model, step, r);
+    bound.forEach(function (b, i) { add(b.p.v, tokClass(b.p.v), i, paramLabel(b), paramBox(b, kw, i, bound, unseen)); });
     if (split.storeAs) add(split.storeAs.cell.v, "t-store", "s", "store_as", storeBox(split.storeAs, kw));
     step.dropped.filter(function (d) { return d.end > d.start; }).forEach(function (d, i) { add(cellText(d), "t-drop", "d" + i, "Dropped", "<p>This cell is past the header. It continues the last column, which is not a param_ column, so Optics never reads it.</p>"); });
     return { tokens: tokens, boxes: boxes };
@@ -387,13 +388,13 @@
     return "<p>Optics has no keyword with this name." + (hint ? " The closest is " + esc(hint.split("'")[1]) + "." : "") + ' <a href="' + docs("docs/reference/keywords/") + '">All keywords</a></p>';
   }
 
-  function paramBox(b, kw, i, bound) {
+  function paramBox(b, kw, i, bound, unseen) {
     if (!kw) return varsBox(b.value, kw);
     if (b.extra) return "<p>" + esc(kw.title) + " has no parameter left for this value.</p>";
     var past = b.p.past ? "<p>No header is above this cell, so Optics reads it as the next column, " + esc(b.p.slot) + ".</p>" : "";
     var special = SPECIAL_PARAMS[kw.slug] ? SPECIAL_PARAMS[kw.slug](b, kw, i, bound) : null;
     if (special !== null) return past + special;
-    if (kw.definesVariable && b.name === kw.params[0].name) return past + defineBox(b, kw, S.definedName(kw, bound.map(function (x) { return x.p; })));
+    if (kw.definesVariable && b.name === kw.params[0].name && !b.clash) return past + defineBox(b, kw, unseen !== null);
     var what = past + paramDocs(b, kw);
     if (/^elements?$/.test(b.name)) return what + ladder(b.value);
     return what + varsBox(b.value, kw);
@@ -453,11 +454,10 @@
     }).join("") + "</ol>";
   }
 
-  // dryName is what optics dry_run 1.11.7 defines: the first cell as written, even name=value.
-  function defineBox(b, kw, dryName) {
+  function defineBox(b, kw, unseen) {
     var name = S.wholeVarName(b.value) || b.value.trim();
     return "<p>" + esc(kw.title) + " keeps its value in " + chip("${" + name + "}", "s-var") + ". Later steps read it, also in later test cases.</p>" +
-      (dryName !== name ? "<p>optics dry_run takes the first value in the row, as written, as the variable, so it does not count " + chip("${" + name + "}", "s-var") + " as defined. Write it first and without a name to keep the dry run in step.</p>" : "");
+      (unseen ? "<p>optics dry_run takes the first value in the row, as written, as the variable, so it does not count " + chip("${" + name + "}", "s-var") + " as defined. Write it first and without a name to keep the dry run in step.</p>" : "");
   }
 
   function storeBox(store, kw) {

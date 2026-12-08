@@ -92,10 +92,12 @@ test("a module only a flow keyword runs binds name=value, and only a missing par
       "Outer,Execute Module,module_name=Short",
       "Outer,Invoke API,api_identifier=birch.login",
       "Inner,Enter Text,text=Hi,element=${a}",
+      "Inner,Read Data,file_path=users.csv,input_element=${inner_user}",
       "Short,Enter Text,${a}",
       "Outer,Read Data,file_path=users.csv,input_element=${user}",
       "Outer,Read Data,${blank},file_path=",
       "Outer,Read Data,input_element=${named_first},file_path=users.csv",
+      "Outer,Read Data,users.csv,input_element=${clash}",
     ].join("\n") + "\n" },
     { path: "elements.csv", text: "Element_Name,Element_ID\na,//a\n" },
     { path: "api.yaml", text: "api:\n  collections:\n    birch:\n      name: Birch\n      base_url: https://birch.example\n      apis:\n        login:\n          name: Log in\n          endpoint: /login\n" },
@@ -103,11 +105,15 @@ test("a module only a flow keyword runs binds name=value, and only a missing par
   ];
   const p = OpticsSuite.load(files, catalogue);
   assert.deepEqual(OpticsExplain.notes(p).map((n) => `${n.level} ${n.at.file}:${n.at.line} ${n.text}`), [
-    "fail modules.csv:6 Enter Text needs text. optics dry_run does not check a module that a flow keyword runs, so the step fails when it runs.",
+    "fail modules.csv:7 Enter Text needs text. optics dry_run does not check a module that a flow keyword runs, so the step fails when it runs.",
   ]);
-  assert.deepEqual(OpticsExplain.provenance(p, "user").map((f) => [f.kind, f.keyword, f.at.line]), [["defines", "Read Data", 7]]);
-  assert.equal(OpticsExplain.recordAt(p, "users.csv", 0).readers.length, 2, "a blank file_path reads no file");
-  const namedFirst = p.modules.get("Outer").steps[5].params;
+  assert.deepEqual(OpticsExplain.provenance(p, "user").map((f) => [f.kind, f.keyword, f.at.line]), [["defines", "Read Data", 8]]);
+  assert.equal(OpticsExplain.recordAt(p, "users.csv", 0).readers.length, 3, "a blank file_path reads no file, and a clashing cell is no file_path");
+  const reach = OpticsExplain.reach(p), unseen = (module, k) => OpticsExplain.unseenByDryRun(p, p.modules.get(module).steps[k], reach);
   assert.deepEqual(OpticsExplain.provenance(p, "named_first").map((f) => [f.kind, f.keyword]), [["defines", "Read Data"]], "a run sets it");
-  assert.equal(OpticsSuite.definedName(catalogue.keywords.read_data, namedFirst), "input_element=${named_first}", "dry_run 1.11.7 defines the first cell as written");
+  assert.equal(unseen("Outer", 5), "named_first", "dry_run 1.11.7 defines the first cell as written");
+  assert.equal(unseen("Outer", 3), "user", "a named variable that is not first");
+  assert.equal(unseen("Outer", 4), null, "a run and dry_run read the same name");
+  assert.equal(unseen("Inner", 1), null, "dry_run does not check a module that only a flow keyword runs");
+  assert.equal(OpticsExplain.arg(catalogue.keywords.read_data, p.modules.get("Outer").steps[6].params, "input_element").v, "${clash}");
 });

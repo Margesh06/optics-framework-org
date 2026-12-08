@@ -98,8 +98,18 @@
 
   // The value a parameter gets, by name or by position, as { v, at }; null when the row leaves it out.
   function arg(kw, params, name) {
-    var b = bind(kw, params).filter(function (x) { return x.name === name; })[0];
+    var b = bind(kw, params).filter(function (x) { return x.name === name && !x.clash; })[0];
     return b ? { v: b.value, at: b.p.at } : null;
+  }
+
+  // The variable a run sets but dry_run 1.11.7 does not: dry_run defines the first cell as written,
+  // even name=value, and checks only the modules a test case names.
+  function unseenByDryRun(p, step, r) {
+    var kw = p.catalogue.keywords[S.slug(step.keyword)], params = S.splitStoreAs(step.params).params;
+    var run = kw && kw.definesVariable && r.direct.has(step.module) && arg(kw, params, kw.params[0].name);
+    if (!run) return null;
+    var name = S.wholeVarName(run.v) || run.v.trim();
+    return S.definedName(kw, params) === name ? null : name;
   }
 
   function checkParams(keyword, kw, params) {
@@ -324,7 +334,7 @@
   }
 
   root.OpticsExplain = {
-    SAY: SAY, HOW: HOW, AOI: AOI, DOCS: DOCS, bind: bind, arg: arg, checkParams: checkParams, provenance: provenance, locators: locators, reach: reach, notes: notes,
+    SAY: SAY, HOW: HOW, AOI: AOI, DOCS: DOCS, bind: bind, arg: arg, unseenByDryRun: unseenByDryRun, checkParams: checkParams, provenance: provenance, locators: locators, reach: reach, notes: notes,
     conditionParts: conditionParts, loopVars: loopVars, aoiValues: aoiValues, recordAt: recordAt, usages: usages, isNamed: isNamed,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
