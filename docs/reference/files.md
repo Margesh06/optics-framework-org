@@ -154,9 +154,7 @@ Modules:
 | `module_step` | A keyword name, such as `Press Element`. Case and spaces don't matter: `press_element` works too. To run another module from inside a module, use `Execute Module,<name>`. |
 | `param_1`, `param_2`, … | The keyword's parameters, in order. Add as many `param_` columns as you need. |
 
-:::warning[Give the header enough param columns]
-Optics reads only the columns that the header names. A value past the last `param_` column of the header is dropped without a warning, so the step gets fewer parameters and can fail. Give the header as many `param_` columns as the longest step needs.
-:::
+A row can have more values than the header has `param_` columns. Optics reads each value past the last column as the next parameter, so the row `Totals,Evaluate,${total},2 + 3` works under a header that ends at `param_1`.
 
 Parameter rules:
 
