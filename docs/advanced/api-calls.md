@@ -66,7 +66,7 @@ access_token,placeholder
 email,placeholder
 ```
 
-The `placeholder` rows let `optics dry_run` accept variables that only get their value during the run. Optics never sends a placeholder: until a call passes, its `extract` variables are not defined, and a step that uses one fails.
+The `placeholder` rows let `optics dry_run` accept variables that only get their value during the run.
 
 ### Call the endpoints in a module
 
@@ -120,12 +120,14 @@ Creating the order through the API takes a second. Going through the checkout sc
 
 ## Good to know
 
-- **Responses must be JSON** when an endpoint has `expected_result`. Other responses fail the step.
-- **A different status fails the step.** With `expected_status` set, the failure reads, for example, `API 'Sign in' returned status 200, expected 401.` It has no error code. `json_schema` is accepted in the file but not checked yet. Check a field in the body instead.
+- **Responses must be JSON** when an endpoint has `extract` or `jsonpath_assertions`. Other responses fail the step with E0403. A check of `expected_status` alone takes any response.
+- **A different status fails the step** with E0410. With `expected_status` set, the failure reads, for example, `API 'Sign in' returned status 200, expected 401.` `json_schema` is accepted in the file but not checked yet. Check a field in the body instead.
 - **Every request times out after 30 seconds.** `request.timeout` isn't used yet.
-- **An `extract` that matches nothing fails the step** with E0410, for example `Extract 'access_token': '$.token' matched nothing in the response.` A call that fails leaves its `extract` variables undefined.
+- **An `extract` that matches nothing or `null` fails the step** with E0410, for example `Extract 'access_token': '$.token' matched nothing in the response.`
+- **A call that fails leaves its `extract` variables undefined**, even a variable that had a value before the call, such as a `placeholder` row. A later step that uses one fails, so Optics never sends an old or placeholder value.
+- **API logs are masked only in part.** `api_details.log` and `api_details.har` write `***` in place of the `Authorization`, `Cookie` and `Set-Cookie` headers and of API key headers such as `X-API-Key`. They show the URL, the other headers and the bodies in clear text, secrets included.
+- **Every other log and report masks what a call learns.** Optics writes `****` in place of a variable with a [secret name](/docs/advanced/variables#hide-sensitive-values) that a call sends, such as `${api_password}`, and the value of an `extract` with a secret name, such as `access_token`. It also masks these values when they have 8 or more characters: a value under a header or a body field with a secret name, the credential after `Bearer` in an `Authorization` header, and each cookie. A value that is only words, such as `"key": "environment"`, stays readable.
 - **Keep credentials out of the file.** Put them in variables and read them from the environment with `Read Data,ENV:BIRCH_API_PASSWORD,store_as=api_password`. See [Variables](/docs/advanced/variables#hide-sensitive-values).
-- **API logs are not masked yet.** `api_details.log` and `api_details.har` show requests and responses in clear text, secrets included. Every other log and report masks a variable with a [secret name](/docs/advanced/variables#hide-sensitive-values) that a call sends, such as `${api_password}`, and the value of an `extract` with a secret name, such as `access_token`. It also masks every cookie, the credential in an `Authorization` header, and a value of 8 or more characters under a field with a secret name. A value that is only words, such as `"key": "environment"`, stays readable.
 - **The top-level key must be `api:`.** A file starting with `apis:` is recognised but loads nothing.
 
 ## See also

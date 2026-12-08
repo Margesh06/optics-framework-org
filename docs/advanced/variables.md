@@ -131,7 +131,7 @@ Sign In,Read Data,ENV:BIRCH_PASSWORD,store_as=password
 Sign In,Enter Text,${password_field},${password}
 ```
 
-Set `BIRCH_PASSWORD` in your shell or CI secrets. `api_details.log` and `api_details.har` are not masked, so a secret in an API call shows there in clear text.
+Set `BIRCH_PASSWORD` in your shell or CI secrets. `api_details.log` and `api_details.har` mask only the `Authorization`, cookie and API key headers, so a secret in the URL or the body of an API call shows there in clear text.
 
 ## See also
 

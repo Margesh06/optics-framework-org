@@ -352,10 +352,10 @@ Good to know:
 - The body is sent as JSON. Every request has a 30-second timeout.
 - `extract` maps a variable name to a JSONPath. `$.a.b`, `a.b` and `[0]` indexing all work. A path that matches nothing, or matches `null`, fails the step with E0410. A path that Optics can't read fails it with E0503.
 - A call that fails, for any reason, leaves each of its `extract` variables undefined, even one that had a value before the call. A later step that uses one fails on the missing variable instead of sending an old value.
-- Each `jsonpath_assertions` entry checks the value at `path`. In `condition`, `$` stands for that value, as in `len($) > 0` or `$ == 'ok'`. A false condition fails the step. A condition can call only `len`, `str`, `int`, `float` and `bool`. Other calls fail with E0406.
-- With `expected_result.expected_status` set, the step fails when the response has another HTTP status, such as `API 'Ping' returned status 200, expected 201.` The check runs before Optics extracts a value or runs an assertion. The failure has no error code.
+- Each `jsonpath_assertions` entry checks the value at `path`. In `condition`, `$` stands for that value, as in `len($) > 0` or `$ == 'ok'`. A path that matches nothing, or a false condition, fails the step with E0410. A condition can call only `len`, `str`, `int`, `float` and `bool`. Other calls fail with E0406.
+- With `expected_result.expected_status` set, the step fails when the response has another HTTP status, such as `API 'Ping' returned status 200, expected 201.` The check runs before Optics extracts a value or runs an assertion. The failure has the code E0410.
 - `json_schema` and `request.timeout` are accepted but not checked yet. Use a `jsonpath_assertions` entry to check the response instead.
-- With `expected_result`, a response that isn't JSON fails the step with error E0403.
+- With `extract` or `jsonpath_assertions`, a response that isn't JSON fails the step with error E0403. A check of `expected_status` alone takes any response.
 - Each call is logged to `api_details.log`, one JSON object for each line, and to `api_details.har` in the run's output folder. See [Results](/docs/run/results).
 - The top-level key must be `api:`. A file that starts with `apis:` is ignored.
 
