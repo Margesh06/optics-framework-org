@@ -87,15 +87,7 @@ A value lasts for the whole run. A value set in one test case is available in la
 
 ## Dry runs
 
-`optics dry_run` defines each name that `store_as` keeps. You do not need placeholder rows for them. Add a placeholder row only for these names:
-
-- An `extract` name from `Invoke API`.
-- A `Run Loop` variable that a top-level step uses. The dry run does not check the steps of the looped module.
-
-```csv title="test_data/elements.csv"
-Element_Name,Element_ID
-access_token,placeholder
-```
+`optics dry_run` defines each name that a step keeps: a `store_as` name, a `Run Loop` variable and the names that an `Invoke API` `extract` saves. You do not need placeholder rows for them. An older project with placeholder rows, such as `access_token,placeholder`, still passes.
 
 ## Values are text
 

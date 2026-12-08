@@ -62,11 +62,9 @@ api:
 Element_Name,Element_ID
 api_username,emilys
 api_password,emilyspass
-access_token,placeholder
-email,placeholder
 ```
 
-The `placeholder` rows let `optics dry_run` accept variables that only get their value during the run.
+`access_token` and `email` need no row. `optics dry_run` knows the names that each `extract` saves.
 
 ### Call the endpoints in a module
 

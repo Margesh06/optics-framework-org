@@ -112,7 +112,7 @@ Check the spelling against [config.yaml](/docs/reference/config#top-level-keys).
 A step uses `${name}`, and no elements file defines `name`. The step fails with `E0201` before Optics looks at the screen.
 
 - Add a row for `name` to `test_data/elements.csv`, and check the spelling and case.
-- If an `Invoke API` `extract` creates the value, add a placeholder row (`access_token,placeholder`) so `optics dry_run` accepts it. Other keywords that write a variable need no row. See [Dry runs](/docs/advanced/variables#dry-runs).
+- If an `Invoke API` `extract` creates the value, check that an earlier call ran and passed. A call that fails leaves its `extract` names undefined. `optics dry_run` needs no row for an `extract` name. See [Dry runs](/docs/advanced/variables#dry-runs).
 - If every name fails, check that the elements file starts with `Element_Name,Element_ID` and that you saved it as plain CSV.
 
 ### "… is not on the screen" {#e0201}
