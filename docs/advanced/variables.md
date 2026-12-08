@@ -55,7 +55,7 @@ Check Price,Assert Text,${cart_total},${price}
 
 Get Text reads the price and keeps it as `price`. Assert Text fails the step if the cart total shows different text.
 
-- **Any parameter column** can hold the `store_as=` cell, but the column must have a `param_N` header.
+- **Any parameter cell** can hold `store_as=`, also a cell past the last `param_` column of the header.
 - **The keyword must return a value**, as Get Text, Execute Script, Get App Version, Invoke API, Evaluate and Read Data do. `store_as` on a keyword that returns nothing, such as Press Element, fails the step with E0403.
 - **Get Text returns no value** when only OCR or an image found the element.
 - **A list or a dictionary** is kept as JSON text.

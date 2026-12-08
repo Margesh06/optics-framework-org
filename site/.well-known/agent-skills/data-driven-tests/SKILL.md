@@ -59,7 +59,7 @@ Fill Cart,Run Loop,Add One Item,3
 - The loop sets the variable, so the elements file needs no row for it.
 - The run output shows the loop as one step. A failure names the step that failed in its message.
 
-The `Run Loop` row needs a column for each value, so the header of the modules file must have that many `param_N` columns.
+The `Run Loop` row can have more values than the header of the modules file has `param_N` columns. Optics reads each value past the last column as the next parameter.
 
 ## 3. Read one value from a file
 
